@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeltPoolPhysicsNet — Melt-Pool Prediction</title>
+
+<style>
+:root{
+  --ink:        #1a1612;
+  --ink-soft:   #555;
+  --paper:      #fbf8f2;
+  --paper-2:    #f3eee3;
+  --rule:       #cfc6b4;
+  --melt:       #b94e1f;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size:19px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--ink);color:var(--paper)}
+
+.frame{max-width:1200px; margin:0 auto; padding:48px 40px 80px;}
+@media (max-width:760px){ .frame{padding:32px 20px 60px} }
+
+/* ============ HEADER ============ */
+.header{text-align:center; border-bottom:1px solid var(--rule); padding-bottom:24px; margin-bottom:36px;}
+h1{
+  font-family: Georgia, serif;
+  font-weight:700;
+  font-size:clamp(28px, 4vw, 42px);
+  line-height:1.2;
+  margin:0 0 12px;
+  color:var(--ink);
+}
+.subtitle{
+  font-style:italic;
+  font-size:20px;
+  color:var(--ink-soft);
+  max-width:870px;
+  margin:0 auto;
+  line-height:1.5;
+}
+.byline{
+  margin-top:18px;
+  font-size:15px;
+  color:var(--ink-soft);
+}
+.byline a{color:var(--ink); text-decoration:underline}
+
+/* ============ TWO-COLUMN BODY ============ */
+.body{
+  display:grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap:48px;
+}
+@media (max-width: 900px){ .body{grid-template-columns:1fr; gap:36px} }
+.body > div{min-width:0}
+
+h2{
+  font-family:Georgia,serif;
+  font-weight:700;
+  font-size:24px;
+  margin:0 0 16px;
+  padding-bottom:8px;
+  border-bottom:2px solid var(--ink);
+}
+.section{margin-bottom:36px}
+
+/* ============ INPUT TABLES ============ */
+table.params{
+  width:100%;
+  border-collapse:collapse;
+  font-size:18px;
+}
+table.params td{
+  padding:10px 8px;
+  border-bottom:1px solid var(--rule);
+  vertical-align:middle;
+}
+table.params td.label{
+  font-style:italic;
+  width:62%;
+  white-space:nowrap;
+}
+table.params td.label .sym{
+  font-style:normal;
+  margin-left:6px;
+  color:var(--ink-soft);
+}
+table.params td.input{
+  width:22%;
+  text-align:right;
+}
+table.params td.unit{
+  width:16%;
+  font-size:16px;
+  color:var(--ink-soft);
+  padding-left:12px;
+  white-space:nowrap;
+}
+input[type="number"]{
+  font-family:Georgia,serif;
+  font-size:18px;
+  background:transparent;
+  border:none;
+  border-bottom:1px solid var(--ink);
+  padding:4px 6px 3px;
+  text-align:right;
+  width:120px;
+  color:var(--ink);
+}
+input[type="number"]:focus{outline:none;border-bottom-width:2px;padding-bottom:2px}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+input[type="number"]{appearance:textfield}
+
+/* ============ ELEMENT TABLE ============ */
+table.elements{
+  width:100%;
+  border-collapse:collapse;
+  font-size:18px;
+}
+table.elements td{
+  padding:8px 6px;
+  border-bottom:1px solid var(--rule);
+}
+table.elements td.elt-name{width:48%}
+table.elements td.elt-sym{
+  width:14%;
+  font-style:italic;
+  color:var(--ink-soft);
+}
+table.elements td.elt-pct{
+  width:38%;
+  text-align:right;
+  white-space:nowrap;
+}
+table.elements input{
+  width:70px;
+  font-size:17px;
+  margin-right:4px;
+}
+
+.comp-total{
+  margin-top:14px;
+  padding:10px 4px;
+  font-size:17px;
+  border-top:2px solid var(--ink);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.comp-total .total-val{
+  font-weight:700;
+  font-size:20px;
+}
+.comp-total .total-val.invalid{color:var(--melt)}
+.normalize-btn{
+  background:transparent;
+  border:1px solid var(--ink);
+  padding:6px 14px;
+  font-family:Georgia,serif;
+  font-size:14px;
+  cursor:pointer;
+  color:var(--ink);
+}
+.normalize-btn:hover{background:var(--ink); color:var(--paper)}
+
+/* ============ COMPUTE BUTTON ============ */
+.compute-btn{
+  display:block;
+  width:100%;
+  margin:32px 0 18px;
+  padding:18px 24px;
+  font-family:Georgia,serif;
+  font-size:20px;
+  font-weight:700;
+  background:var(--ink);
+  color:var(--paper);
+  border:none;
+  cursor:pointer;
+  letter-spacing:.02em;
+}
+.compute-btn:hover{background:#000}
+.compute-btn:disabled{background:#888;cursor:not-allowed}
+
+.status{
+  font-size:15px;
+  color:var(--ink-soft);
+  text-align:center;
+  font-style:italic;
+}
+.status.error{color:var(--melt); font-style:normal; font-weight:bold}
+
+/* ============ RESULTS ============ */
+.results{
+  padding-top:4px;
+  position:sticky;
+  top:24px;
+}
+
+.h2-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin:0 0 16px;
+  padding-bottom:8px;
+  border-bottom:2px solid var(--ink);
+}
+.h2-row h2{
+  margin:0;
+  padding:0;
+  border-bottom:none;
+}
+
+/* Two-column element grid */
+.elt-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0 28px;
+}
+@media (max-width: 560px){ .elt-grid{grid-template-columns:1fr; gap:0} }
+.result-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:0;
+  border-top:1px solid var(--rule);
+  border-bottom:1px solid var(--rule);
+}
+.result-cell{
+  padding:20px 8px;
+  text-align:center;
+  border-right:1px solid var(--rule);
+}
+.result-cell:last-child{border-right:none}
+.result-cell .rlabel{
+  font-size:16px;
+  color:var(--ink-soft);
+  font-style:italic;
+  margin-bottom:8px;
+}
+.result-cell .rvalue{
+  font-family:Georgia,serif;
+  font-size:26px;
+  font-weight:700;
+  line-height:1.1;
+  color:var(--ink);
+}
+.result-cell .runit{
+  font-size:14px;
+  color:var(--ink-soft);
+  margin-top:6px;
+  font-style:italic;
+}
+
+.diagram-title{
+  margin:32px 0 10px;
+  font-style:italic;
+  font-size:17px;
+  color:var(--ink-soft);
+}
+#melt-pool-svg{
+  width:100%;
+  background:transparent;
+  border:1px solid var(--rule);
+  display:block;
+}
+
+input[readonly]{
+  border-bottom-style:dotted;
+  color:var(--ink-soft);
+  cursor:default;
+  background:transparent;
+}
+
+.hint{
+  font-style:italic;
+  font-size:14px;
+  color:var(--ink-soft);
+  margin:-8px 0 14px;
+}
+
+/* ============ MELT-POOL MODE BAR ============ */
+.mode-block{margin-top:20px}
+.mode-title{
+  font-style:italic;
+  font-size:15px;
+  color:var(--ink-soft);
+  margin:0 0 8px;
+}
+.mode-bar{
+  display:flex;
+  border:1px solid var(--ink);
+}
+.mode-seg{
+  flex:1;
+  text-align:center;
+  font-size:12px;
+  line-height:1.3;
+  padding:8px 2px;
+  border-right:1px solid var(--paper);
+  background:#e4d9c4;
+  color:var(--ink-soft);
+  transition:background .2s ease, color .2s ease;
+}
+.mode-seg:last-child{border-right:none}
+.mode-seg .rng{white-space:nowrap}
+@media (max-width:1100px){ .mode-seg{font-size:11px} }
+@media (max-width:560px){
+  .mode-bar{flex-wrap:wrap}
+  .mode-seg{flex:1 0 33.3%; border-bottom:1px solid var(--paper)}
+}
+.mode-seg.active{
+  background:var(--melt);
+  color:var(--paper);
+  font-weight:700;
+}
+.mode-result{
+  margin-top:10px;
+  text-align:center;
+}
+.mode-result .mname{
+  font-size:19px;
+  font-weight:700;
+}
+.mode-result .mrange{
+  font-size:14px;
+  color:var(--ink-soft);
+  font-style:italic;
+}
+
+.footnote{
+  margin-top:18px;
+  font-size:15px;
+  color:var(--ink-soft);
+  font-style:italic;
+  line-height:1.5;
+}
+/* phones: let long labels wrap and narrow the number fields so nothing scrolls sideways */
+@media (max-width: 560px){
+  table.params td.label{white-space:normal; width:auto}
+  table.params td.unit{padding-left:6px; font-size:14px}
+  input[type="number"]{width:100px; font-size:15px}
+  table.elements input{width:52px}
+  table.elements td.elt-pct{width:auto}
+}
+</style>
+</head>
+
+<body>
+
+<div class="frame">
+
+  <!-- ============ HEADER ============ -->
+  <header class="header">
+    <h1>MeltPoolPhysicsNet</h1>
+    <p class="subtitle">A thermophysics-guided machine-learning framework for
+      single-track melt-pool prediction under laser powder bed fusion
+      conditions, trained on bare-substrate single tracks of 23 pure
+      elements and 5 alloys.</p>
+  </header>
+
+  <!-- ============ BODY ============ -->
+  <div class="body">
+
+    <!-- LEFT: inputs -->
+    <div>
+
+      <!-- Process / machine parameters -->
+      <div class="section">
+        <h2>Process parameters</h2>
+        <table class="params">
+          <tr>
+            <td class="label">Laser power <span class="sym">P</span></td>
+            <td class="input"><input type="number" id="in-power" value="200" step="10" min="1"></td>
+            <td class="unit">W</td>
+          </tr>
+          <tr>
+            <td class="label">Scanning speed <span class="sym">V</span></td>
+            <td class="input"><input type="number" id="in-velocity" value="800" step="50" min="1"></td>
+            <td class="unit">mm / s</td>
+          </tr>
+          <tr>
+            <td class="label">Normalized enthalpy <span class="sym">&Delta;H / h<sub>s</sub></span></td>
+            <td class="input"><input type="number" id="in-enthalpy" value="0" readonly tabindex="-1"></td>
+            <td class="unit">&mdash;</td>
+          </tr>
+        </table>
+        <p class="hint">Normalized enthalpy is computed automatically from the process and material inputs (Eq. 2) &mdash; it cannot be edited directly.</p>
+      </div>
+
+      <!-- Material composition: all 23 elements -->
+      <div class="section">
+        <h2>Material composition</h2>
+        <div class="elt-grid">
+          <table class="elements" id="elements-table-L"></table>
+          <table class="elements" id="elements-table-R"></table>
+        </div>
+        <div class="comp-total">
+          <span>Total composition</span>
+          <span>
+            <button class="normalize-btn" id="reset-btn">Reset to 0</button>
+            <button class="normalize-btn" id="normalize-btn">Normalize to 100 %</button>
+            <span class="total-val" id="total-val">&Sigma; = 0 %</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Material thermophysical properties -->
+      <div class="section">
+        <h2>Material properties</h2>
+        <p class="hint">Defaults are composition-weighted averages of the elements below &mdash; overwrite any field with your own measured value.</p>
+        <table class="params">
+          <tr>
+            <td class="label">Density <span class="sym">&rho;</span></td>
+            <td class="input"><input type="number" id="in-Density" step="0.01" min="0"></td>
+            <td class="unit">g / cm&sup3;</td>
+          </tr>
+          <tr>
+            <td class="label">Melting point <span class="sym">T<sub>m</sub></span></td>
+            <td class="input"><input type="number" id="in-Melting Point" step="1" min="0"></td>
+            <td class="unit">&deg;C</td>
+          </tr>
+          <tr>
+            <td class="label">Boiling point <span class="sym">T<sub>b</sub></span></td>
+            <td class="input"><input type="number" id="in-Boiling Point" step="1" min="0"></td>
+            <td class="unit">&deg;C</td>
+          </tr>
+          <tr>
+            <td class="label">Thermal conductivity <span class="sym">&lambda;</span></td>
+            <td class="input"><input type="number" id="in-Thermal Conductivity" step="0.1" min="0"></td>
+            <td class="unit">W / (m&middot;K)</td>
+          </tr>
+          <tr>
+            <td class="label">Specific heat capacity <span class="sym">C<sub>p</sub></span></td>
+            <td class="input"><input type="number" id="in-Specific Heat Capacity" step="0.001" min="0"></td>
+            <td class="unit">J / (g&middot;K)</td>
+          </tr>
+          <tr>
+            <td class="label">Linear expansion coefficient <span class="sym">&alpha;</span></td>
+            <td class="input"><input type="number" id="in-Linear Expansion Coefficient " step="0.000001" min="0"></td>
+            <td class="unit">1 / K</td>
+          </tr>
+          <tr>
+            <td class="label">Heat of fusion <span class="sym">H<sub>f</sub></span></td>
+            <td class="input"><input type="number" id="in-Heat of Fusion" step="1" min="0"></td>
+            <td class="unit">J / g</td>
+          </tr>
+          <tr>
+            <td class="label">Heat of vaporization <span class="sym">H<sub>v</sub></span></td>
+            <td class="input"><input type="number" id="in-Heat of Vaporization " step="1" min="0"></td>
+            <td class="unit">J / g</td>
+          </tr>
+          <tr>
+            <td class="label">Reflectivity <span class="sym">&epsilon;</span></td>
+            <td class="input"><input type="number" id="in-Reflection Coefficient " step="0.01" min="0" max="1"></td>
+            <td class="unit">&mdash;</td>
+          </tr>
+        </table>
+      </div>
+
+      <button class="compute-btn" id="compute-btn">Compute prediction</button>
+      <p class="status" id="status">Initializing model&hellip;</p>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div>
+      <div class="results">
+        <h2>Predicted melt-pool dimensions</h2>
+
+        <div class="result-grid">
+          <div class="result-cell">
+            <div class="rlabel">Width</div>
+            <div class="rvalue" id="r-width">&mdash;</div>
+            <div class="runit">W &mdash; &mu;m</div>
+            <div class="runit" id="r-width-int"></div>
+          </div>
+          <div class="result-cell">
+            <div class="rlabel">Depth</div>
+            <div class="rvalue" id="r-depth">&mdash;</div>
+            <div class="runit">D &mdash; &mu;m</div>
+            <div class="runit" id="r-depth-int"></div>
+          </div>
+          <div class="result-cell">
+            <div class="rlabel">Aspect ratio</div>
+            <div class="rvalue" id="r-ar">&mdash;</div>
+            <div class="runit">AR = D / W</div>
+          </div>
+        </div>
+
+        <p class="diagram-title">Schematic cross-section (scaled to predicted geometry):</p>
+        <svg id="melt-pool-svg" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg"></svg>
+
+        <div class="mode-block">
+          <p class="mode-title">Melt-pool mode (study-defined classification based on AR = D / W):</p>
+          <div class="mode-bar" id="mode-bar"></div>
+          <div class="mode-result">
+            <span class="mname" id="mode-name">&mdash;</span>
+            <span class="mrange" id="mode-range"></span>
+          </div>
+        </div>
+
+        <p class="footnote">
+          Diagram is a schematic representation of the predicted melt-pool
+          width and depth; it is not a physical simulation of the
+          melt-pool shape. The six AR groups are empirical morphological
+          categories; they do not by themselves identify the melting
+          mechanism. Domain of applicability: the model was trained
+          on single tracks scanned on polished bare substrates of 23 pure
+          elements and 5 alloys (SLM 125HL, 1070 nm, nominal 70 &mu;m beam
+          diameter, nitrogen atmosphere, room temperature, no powder layer,
+          no preheating, 100&ndash;350 W, 100&ndash;3000 mm/s).
+          Beam size, powder layer and preheating are not model inputs, so
+          predictions for other machines or for powder-bed processing are
+          extrapolations and should be used only for comparing trends and
+          initial process-window selection. The nominal 90 % interval
+          combines 100 Monte Carlo dropout passes with a factor calibrated
+          on validation data; it does not cover changes in machine,
+          beam size, powder layer or preheating.
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ ONNX Runtime Web ============ -->
+<!-- Loaded from jsDelivr (works on any web host with internet access). -->
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script src="model.js"></script>
+
+<script>
+'use strict';
+
+/* ============================================================
+   Model, manifest and element property table are loaded from
+   model.js (generated by export_combined_onnx.py):
+     MODEL_BASE64   ONNX dropout MLP; inputs: features + one dropout
+                    mask per hidden layer (Monte Carlo dropout)
+     MANIFEST       inputs, y-scaling, hidden sizes, dropout rate,
+                    interval factor, training ranges, AR groups I-VI
+     ELEMENT_PROPS  properties of the 23 training elements
+   ============================================================ */
+
+const ELEMENT_NAMES = {
+  Al:"Aluminum", Be:"Beryllium", Bi:"Bismuth", Co:"Cobalt", Cr:"Chromium",
+  Fe:"Iron", Gd:"Gadolinium", Mg:"Magnesium", Mo:"Molybdenum", Nb:"Niobium",
+  Ni:"Nickel", Pb:"Lead", Re:"Rhenium", Sb:"Antimony", Si:"Silicon",
+  Sn:"Tin", Ta:"Tantalum", Ti:"Titanium", V:"Vanadium", W:"Tungsten",
+  Y:"Yttrium", Zn:"Zinc", Zr:"Zirconium",
+};
+
+/* ----- Build the 23-row element table, split into two columns ----- */
+const elts = MANIFEST.elements;
+const half = Math.ceil(elts.length / 2);
+const eltTableL = document.getElementById('elements-table-L');
+const eltTableR = document.getElementById('elements-table-R');
+
+elts.forEach((sym, i) => {
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td class="elt-name">${ELEMENT_NAMES[sym] || sym}</td>
+    <td class="elt-sym">${sym}</td>
+    <td class="elt-pct">
+      <input type="number" min="0" max="100" step="0.1" value="0"
+             data-sym="${sym}" id="pct-${sym}"> %
+    </td>`;
+  (i < half ? eltTableL : eltTableR).appendChild(row);
+});
+
+/* ----- Material property field IDs (one per numeric feature) ----- */
+const PROP_FIELDS = [
+  "Density", "Melting Point", "Boiling Point",
+  "Thermal Conductivity", "Specific Heat Capacity",
+  "Linear Expansion Coefficient ",          /* trailing space matches training-data column */
+  "Heat of Fusion", "Heat of Vaporization ",
+  "Reflection Coefficient ",
+];
+
+/* ----- Composition state and total tracker ----- */
+function getCompFractions(){
+  const comp = {};
+  MANIFEST.elements.forEach(sym => {
+    const v = parseFloat(document.getElementById(`pct-${sym}`).value) || 0;
+    if (v > 0) comp[sym] = v / 100;
+  });
+  return comp;
+}
+
+function refreshTotal(){
+  const comp = getCompFractions();
+  const total = Object.values(comp).reduce((s,v)=>s+v, 0);
+  const el = document.getElementById('total-val');
+  el.textContent = `\u03A3 = ${(total*100).toFixed(1)} %`;
+  el.classList.toggle('invalid', Math.abs(total-1) > 0.005 && total > 0);
+}
+
+function autoFillProperties(){
+  /* Replace each property input with the composition-weighted average */
+  const comp = getCompFractions();
+  const total = Object.values(comp).reduce((s,v)=>s+v, 0);
+  if (total === 0) return;
+  /* Renormalise to 1 for averaging purposes */
+  const w = {};
+  Object.keys(comp).forEach(s => w[s] = comp[s] / total);
+  PROP_FIELDS.forEach(prop => {
+    let val = 0, any = false;
+    Object.entries(w).forEach(([sym, frac]) => {
+      const p = ELEMENT_PROPS[sym];
+      if (p && p[prop] !== undefined) { val += frac * p[prop]; any = true; }
+    });
+    const inp = document.getElementById(`in-${prop}`);
+    if (inp && any) {
+      /* Choose a reasonable display precision based on magnitude */
+      const abs = Math.abs(val);
+      let s;
+      if (abs > 100)      s = val.toFixed(1);
+      else if (abs > 1)   s = val.toFixed(3);
+      else                s = val.toPrecision(4);
+      /* trim insignificant trailing zeros (e.g. 0.000008600 -> 0.0000086) */
+      if (s.indexOf('.') !== -1 && s.indexOf('e') === -1) {
+        s = s.replace(/0+$/, '').replace(/\.$/, '');
+      }
+      inp.value = s;
+    }
+  });
+}
+
+/* ============================================================
+   Normalized enthalpy — computed, not user-entered.
+
+   Same expression as data_utils.normalized_enthalpy (Eq. 2):
+
+     dH/hs = 2^(3/2) * (1 - eps) * P / ( hs * sqrt(pi * Dth * V * r^3) )
+     Dth = K / (rho * Cp)                    thermal diffusivity
+     hs  = rho * ( Cp * (Tm - T0) + Hf )     volumetric enthalpy to heat to Tm and melt
+     (2^(3/2): Gaussian sigma = r / 2 for the 1/e^2 beam radius r)
+
+   All quantities are converted to SI (kg, m, s, K, W, J) before use;
+   the beam radius r (35 um) and initial temperature T0 (25 degC) are
+   fixed constants from the underlying model, not user inputs.
+   ============================================================ */
+const T0_C          = 25;      // initial / ambient temperature, degC
+const BEAM_RADIUS_M = 35e-6;   // 1/e^2 laser beam radius, m (nominal 70 um diameter)
+
+function computeNormalizedEnthalpy(){
+  const P   = parseFloat(document.getElementById('in-power').value)    || 0;  // W
+  const V   = parseFloat(document.getElementById('in-velocity').value) || 0;  // mm/s
+  const rho = parseFloat(document.getElementById('in-Density').value)  || 0;  // g/cm3
+  const Cp  = parseFloat(document.getElementById('in-Specific Heat Capacity').value) || 0; // J/(g.K)
+  const K   = parseFloat(document.getElementById('in-Thermal Conductivity').value)   || 0; // W/(m.K)
+  const Hf  = parseFloat(document.getElementById('in-Heat of Fusion').value)         || 0; // J/g
+  const Tm  = parseFloat(document.getElementById('in-Melting Point').value)          || 0; // degC
+  const eps = parseFloat(document.getElementById('in-Reflection Coefficient ').value)|| 0; // 0-1
+
+  const rhoSI = rho * 1000;   // kg/m3
+  const CpSI  = Cp  * 1000;   // J/(kg.K)
+  const HfSI  = Hf  * 1000;   // J/kg
+  const VSI   = V   / 1000;   // m/s
+
+  if (rhoSI <= 0 || CpSI <= 0 || K <= 0 || VSI <= 0) return 0;
+
+  const Dth = K / (rhoSI * CpSI);                   // m^2/s
+  const hs  = rhoSI * (CpSI * (Tm - T0_C) + HfSI);  // J/m3
+  if (!(hs > 0)) return 0;
+
+  const denom = hs * Math.sqrt(Math.PI * Dth * VSI * Math.pow(BEAM_RADIUS_M, 3));
+  if (!(denom > 0)) return 0;
+
+  return 2 ** 1.5 * ((1 - eps) * P) / denom;
+}
+
+function refreshNormalizedEnthalpy(){
+  const val = computeNormalizedEnthalpy();
+  document.getElementById('in-enthalpy').value =
+    Number.isFinite(val) ? val.toFixed(3) : '0';
+}
+
+/* Recompute whenever a process parameter or material property changes */
+['in-power', 'in-velocity', 'in-Density', 'in-Specific Heat Capacity',
+ 'in-Thermal Conductivity', 'in-Heat of Fusion', 'in-Melting Point',
+ 'in-Reflection Coefficient '].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', refreshNormalizedEnthalpy);
+});
+
+/* Hook up element changes: refresh total + auto-fill properties */
+document.querySelectorAll('#elements-table-L input, #elements-table-R input').forEach(inp => {
+  inp.addEventListener('input', () => {
+    refreshTotal();
+    autoFillProperties();
+    refreshNormalizedEnthalpy();
+  });
+});
+
+/* Reset button: zero out every element percentage */
+document.getElementById('reset-btn').addEventListener('click', () => {
+  MANIFEST.elements.forEach(sym => {
+    document.getElementById(`pct-${sym}`).value = '0';
+  });
+  refreshTotal();
+  refreshNormalizedEnthalpy();
+});
+
+/* Normalize button: scale all non-zero percents to sum to 100 */
+document.getElementById('normalize-btn').addEventListener('click', () => {
+  const comp = getCompFractions();
+  const total = Object.values(comp).reduce((s,v)=>s+v, 0);
+  if (total === 0) return;
+  MANIFEST.elements.forEach(sym => {
+    const inp = document.getElementById(`pct-${sym}`);
+    const v = (parseFloat(inp.value)||0) / 100;
+    inp.value = (v / total * 100).toFixed(2);
+  });
+  refreshTotal();
+  autoFillProperties();
+  refreshNormalizedEnthalpy();
+});
+
+/* Set a sensible default: Ti = 100 % */
+document.getElementById('pct-Ti').value = '100';
+refreshTotal();
+autoFillProperties();
+refreshNormalizedEnthalpy();
+
+/* ============================================================
+   Build the 12-D feature vector for the model (Eq. 1)
+   ============================================================ */
+function buildFeatureVector(){
+  const x = new Float32Array(MANIFEST.feature_cols.length);
+  const comp = getCompFractions();
+
+  /* Process parameters + engineered feature the combined model uses */
+  const power_    = parseFloat(document.getElementById('in-power').value)    || 0;
+  const velocity_ = parseFloat(document.getElementById('in-velocity').value) || 0;
+  const numeric = {
+    Power:                 power_,
+    Velocity:              velocity_,
+    "normalized enthalpy": parseFloat(document.getElementById('in-enthalpy').value) || 0,
+    "Energy_Density":      velocity_ > 0 ? power_ / velocity_ : 0,
+  };
+  /* Material properties: read directly from the property inputs */
+  PROP_FIELDS.forEach(prop => {
+    numeric[prop] = parseFloat(document.getElementById(`in-${prop}`).value) || 0;
+  });
+
+  MANIFEST.feature_cols.forEach((c, i) => {
+    if (c.startsWith("Material_")) {
+      x[i] = comp[c.slice("Material_".length)] || 0;
+    } else {
+      x[i] = numeric[c] || 0;
+    }
+  });
+  return x;
+}
+
+/* ============================================================
+   Load the ONNX model from the embedded base64 string
+   ============================================================ */
+function base64ToBytes(b64){
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i=0; i<bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const status = document.getElementById('status');
+let session = null;
+
+async function init(){
+  try{
+    status.textContent = 'Loading ONNX runtime…';
+    session = await ort.InferenceSession.create(base64ToBytes(MODEL_BASE64),
+                                                {executionProviders:['wasm']});
+    status.textContent = 'Model ready (MLP with Monte Carlo dropout). Set your inputs and click Compute prediction.';
+    document.getElementById('compute-btn').disabled = false;
+  } catch(err){
+    status.className = 'status error';
+    status.textContent = 'Failed to load model: ' + err.message;
+    console.error(err);
+  }
+}
+
+/* ============================================================
+   Predict
+   ============================================================ */
+/* Inputs outside the range covered by the training data (28 materials) */
+function outOfRange(x){
+  const out = [];
+  MANIFEST.feature_cols.forEach((c, i) => {
+    const [lo, hi] = MANIFEST.training_ranges[c];
+    if (x[i] < lo || x[i] > hi) out.push(`${c.trim()} = ${+x[i].toPrecision(4)} (training range ${+lo.toPrecision(4)}–${+hi.toPrecision(4)})`);
+  });
+  return out;
+}
+
+/* Run the network on `n` copies of x with dropout masks from maskFn(); returns n rows of ln W, ln D */
+async function runBatch(x, n, maskFn){
+  const nf = MANIFEST.feature_cols.length;
+  const input = new Float32Array(n * nf);
+  for (let k = 0; k < n; k++) input.set(x, k * nf);
+  const feeds = {input: new ort.Tensor('float32', input, [n, nf])};
+  MANIFEST.hidden.forEach((h, i) => {
+    feeds[`mask${i}`] = new ort.Tensor('float32', Float32Array.from({length: n * h}, maskFn), [n, h]);
+  });
+  const out = (await session.run(feeds)).output.data;
+  return Array.from({length: n}, (_, k) =>
+    [0, 1].map(j => out[2 * k + j] * MANIFEST.scaler_y_scale[j] + MANIFEST.scaler_y_mean[j]));
+}
+
+/* Small seeded pseudo-random generator (mulberry32) for the dropout masks */
+const MC_SEED = 42;
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+async function predict(){
+  if (!session) return;
+  const comp = getCompFractions();
+  const total = Object.values(comp).reduce((s,v)=>s+v, 0);
+  if (total === 0){
+    status.className = 'status error';
+    status.textContent = 'Please assign a non-zero percentage to at least one element.';
+    return;
+  }
+  if (Math.abs(total - 1) > 0.05){
+    status.className = 'status error';
+    status.textContent = `Composition sums to ${(total*100).toFixed(1)} %. Click "Normalize" or adjust to 100 %.`;
+    return;
+  }
+
+  try{
+    const t0 = performance.now();
+    const x = buildFeatureVector();
+
+    // Deterministic prediction (all-ones masks) and Monte Carlo dropout samples
+    // (seeded generator, so the same inputs always give the same interval)
+    const keep = 1 - MANIFEST.dropout;
+    const rand = mulberry32(MC_SEED);
+    const [mu] = await runBatch(x, 1, () => 1);
+    const samples = await runBatch(x, MANIFEST.n_mc, () => (rand() < keep ? 1 / keep : 0));
+    const sd = [0, 1].map(j => {
+      const m = samples.reduce((s, r) => s + r[j], 0) / samples.length;
+      return Math.sqrt(samples.reduce((s, r) => s + (r[j] - m) ** 2, 0) / samples.length);
+    });
+    // Calibrated 90 % interval in log space: ln y = mu -/+ q * sd
+    const lo = mu.map((m, i) => Math.exp(m - MANIFEST.conformal_q[i] * sd[i]));
+    const hi = mu.map((m, i) => Math.exp(m + MANIFEST.conformal_q[i] * sd[i]));
+    const width = Math.exp(mu[0]), depth = Math.exp(mu[1]);
+
+    renderResults(width, depth, depth / width, lo, hi);   // AR = D / W
+
+    const dt = (performance.now() - t0).toFixed(1);
+    const warn = outOfRange(x);
+    status.className = warn.length ? 'status error' : 'status';
+    status.textContent = warn.length
+      ? `Extrapolation warning — inputs outside the training data: ${warn.join('; ')}.`
+      : `Prediction computed in ${dt} ms (inputs within the training range).`;
+  } catch(err){
+    status.className = 'status error';
+    status.textContent = 'Prediction error: ' + err.message;
+    console.error(err);
+  }
+}
+
+document.getElementById('compute-btn').addEventListener('click', predict);
+
+function renderResults(width, depth, ar, lo, hi){
+  document.getElementById('r-width').textContent = width.toFixed(1);
+  document.getElementById('r-depth').textContent = depth.toFixed(1);
+  document.getElementById('r-ar'   ).textContent = ar.toFixed(2);
+  const pct = Math.round(MANIFEST.interval_level * 100);
+  document.getElementById('r-width-int').textContent = `${pct} % interval ${lo[0].toFixed(0)}\u2013${hi[0].toFixed(0)}`;
+  document.getElementById('r-depth-int').textContent = `${pct} % interval ${lo[1].toFixed(0)}\u2013${hi[1].toFixed(0)}`;
+  drawMeltPool(width, depth);
+  updateModeUI(ar);
+}
+
+/* ============================================================
+   Melt-pool mode from AR = D / W: the six empirical AR groups of
+   the study (Groups I-VI, lower bound inclusive), defined in
+   export_combined_onnx.py (MANIFEST.ar_groups). They are
+   morphological categories, not a test of the melting mechanism.
+   ============================================================ */
+const MODE_DEFS = MANIFEST.ar_groups.map(g => ({
+  key:   g.group,
+  label: g.name,
+  range: g.lo === null ? `AR < ${g.hi}`
+       : g.hi === null ? `AR \u2265 ${g.lo}`
+       : `${g.lo} \u2264 AR < ${g.hi}`,
+  test:  ar => (g.lo === null || ar >= g.lo) && (g.hi === null || ar < g.hi),
+}));
+
+/* Build the six-segment bar */
+document.getElementById('mode-bar').innerHTML = MODE_DEFS.map(m =>
+  `<div class="mode-seg" data-mode="${m.key}" title="Group ${m.key}">${m.label}<br><span class="rng">${m.range}</span></div>`).join('');
+
+function classifyMode(ar){
+  return MODE_DEFS.find(m => m.test(ar)) || MODE_DEFS[MODE_DEFS.length - 1];
+}
+
+function updateModeUI(ar){
+  const mode = classifyMode(ar);
+  document.querySelectorAll('#mode-bar .mode-seg').forEach(seg => {
+    seg.classList.toggle('active', seg.dataset.mode === mode.key);
+  });
+  document.getElementById('mode-name').textContent = mode.label;
+  document.getElementById('mode-range').textContent = ` (${mode.range})`;
+}
+
+/* ============================================================
+   Schematic SVG cross-section
+
+   The canvas height grows with the predicted depth (clamped to a
+   sane range) so deep-keyhole geometries are never cropped; width
+   and depth always share one scale, so the drawn aspect ratio is
+   always true to the predicted AR.
+   ============================================================ */
+function drawMeltPool(width_um, depth_um){
+  const svg = document.getElementById('melt-pool-svg');
+  const W = 640, cx = 300, baseY = 90;
+  const rxMax = 200, minH = 260, maxH = 620, bottomPad = 40;
+
+  let scale = rxMax / (width_um / 2);
+  let rx = rxMax;
+  let ry = depth_um * scale;
+
+  let neededH = baseY + ry + bottomPad;
+  if (neededH > maxH){
+    const factor = (maxH - baseY - bottomPad) / ry;
+    scale *= factor; rx *= factor; ry *= factor;
+    neededH = maxH;
+  }
+  const H = Math.max(minH, neededH);
+
+  const wY = baseY - 28;
+  const dX = cx + rx + 22;
+  const glowRy = Math.min(ry * 0.5, 55);
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `
+    <defs>
+      <radialGradient id="meltGrad" cx="50%" cy="12%" r="90%">
+        <stop offset="0%"  stop-color="#ffe3a6"/>
+        <stop offset="32%" stop-color="#f4a13a"/>
+        <stop offset="68%" stop-color="#c1531d"/>
+        <stop offset="100%" stop-color="#742a10"/>
+      </radialGradient>
+      <filter id="meltBlur" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="7"/>
+      </filter>
+    </defs>
+
+    <rect x="20" y="${baseY}" width="${W-40}" height="${H-baseY-20}"
+          fill="#e8dcc4" stroke="#888" stroke-width="0.5"/>
+    <line x1="20" y1="${baseY}" x2="${W-20}" y2="${baseY}"
+          stroke="#444" stroke-width="1"/>
+
+    <path d="M ${cx-rx} ${baseY} A ${rx} ${ry} 0 0 0 ${cx+rx} ${baseY} Z"
+          fill="var(--melt)" opacity="0.5" filter="url(#meltBlur)"/>
+    <ellipse cx="${cx}" cy="${baseY}" rx="${rx*1.15}" ry="${glowRy}"
+             fill="#f2c98a" opacity="0.4"/>
+    <path d="M ${cx-rx} ${baseY} A ${rx} ${ry} 0 0 0 ${cx+rx} ${baseY} Z"
+          fill="url(#meltGrad)" stroke="#5c220c" stroke-width="1"/>
+
+    <line x1="${cx}" y1="8" x2="${cx}" y2="${baseY-2}"
+          stroke="#444" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="${cx}" y="20" text-anchor="middle"
+          font-family="Georgia,serif" font-size="13" fill="#444">laser</text>
+
+    <line x1="${cx-rx}" y1="${wY}" x2="${cx+rx}" y2="${wY}"
+          stroke="#1a1612" stroke-width="1"/>
+    <line x1="${cx-rx}" y1="${wY-5}" x2="${cx-rx}" y2="${wY+5}"
+          stroke="#1a1612" stroke-width="1"/>
+    <line x1="${cx+rx}" y1="${wY-5}" x2="${cx+rx}" y2="${wY+5}"
+          stroke="#1a1612" stroke-width="1"/>
+    <text x="${cx}" y="${wY-10}" text-anchor="middle"
+          font-family="Georgia,serif" font-size="16" fill="#1a1612">
+      W = ${width_um.toFixed(0)} \u00b5m
+    </text>
+
+    <line x1="${dX}" y1="${baseY}" x2="${dX}" y2="${baseY+ry}"
+          stroke="#1a1612" stroke-width="1"/>
+    <line x1="${dX-5}" y1="${baseY}" x2="${dX+5}" y2="${baseY}"
+          stroke="#1a1612" stroke-width="1"/>
+    <line x1="${dX-5}" y1="${baseY+ry}" x2="${dX+5}" y2="${baseY+ry}"
+          stroke="#1a1612" stroke-width="1"/>
+    <text x="${dX+10}" y="${baseY+ry/2+5}"
+          font-family="Georgia,serif" font-size="16" fill="#1a1612">
+      D = ${depth_um.toFixed(0)} \u00b5m
+    </text>
+  `;
+}
+
+document.getElementById('compute-btn').disabled = true;
+init();
+</script>
+</body>
+</html>
